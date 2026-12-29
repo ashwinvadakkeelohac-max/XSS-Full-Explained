@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XSS from the beginning | Interactive course</title>
+<meta name="author" content="Ashwin Vadakkeel (hermit)">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f4f8ff;background:radial-gradient(ellipse at top,#112935,transparent 550px),#080e16;font:17px/1.55 system-ui,sans-serif}
+main{width:min(100% - 36px,630px);margin:clamp(22px,6vh,70px) auto}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer,small{font-size:13px;color:#a9bbcd}header b{color:#69edbc;letter-spacing:1.4px}nav{display:flex;gap:6px;margin:15px 0 30px}i{height:4px;background:#253648;flex:1;border-radius:4px}i.on{background:#69edbc}
+h1{font-size:clamp(27px,5.7vw,39px);line-height:1.15;letter-spacing:-.035em;margin:0 0 14px;text-wrap:balance}p{margin:0 0 20px;color:#ccdaea}
+article{background:#131f2f;border:1px solid #2b4055;border-radius:19px;overflow:hidden;margin:20px 0}
+.bar{padding:12px 18px;border-bottom:1px solid #2b4055;color:#afc2d8;font-size:14px}
+.bar span{color:#82d7ff}section{padding:19px}strong{display:block;font-size:15px;margin-bottom:6px}
+output{display:block;background:#09121e;padding:14px;border-radius:10px;font-size:19px;overflow-wrap:anywhere;white-space:pre-wrap}
+button{cursor:pointer;font:650 16px system-ui;background:#69edbc;border:0;color:#08241d;padding:14px 18px;border-radius:12px;min-height:48px;width:100%}button:hover{filter:brightness(1.1)}button:focus-visible,summary:focus-visible{outline:3px solid #78cfff;outline-offset:4px}
+.secondary{background:#223247;color:white;margin-top:9px}#back{width:auto;background:none;padding:0;color:#b6c9dc;font-size:14px}#back:disabled{visibility:hidden}
+#lesson{border-left:3px solid #69edbc;padding-left:14px;margin-bottom:20px;color:#eef6ff}
+#note{display:block;margin:10px 0;text-align:center}dialog{width:min(88%,390px);background:#f6f9fe;color:#102037;border:none;padding:22px;border-radius:18px;box-shadow:0 22px 70px #0009}dialog::backdrop{background:#030915bb;backdrop-filter:blur(3px)}dialog small{color:#42566c}dialog h2{margin:12px 0 24px}dialog button{background:#175fc4;color:white;width:auto;padding:10px 30px;float:right}
+details{margin:20px 0;border-top:1px solid #344357;padding:16px 0}summary{cursor:pointer;color:#88d8ff}details p{margin:15px 0}code{color:#a3e3ff;font-size:16px}footer{margin-top:15px}[hidden]{display:none!important}h1:focus{outline:0}
+
+main{margin:26px auto 45px}nav{margin:14px 0 24px;gap:3px}header{font-weight:600}h1{font-size:clamp(27px,5vw,35px)}
+select,input{font:inherit;width:100%;background:#101c2a;border:1px solid #3a536d;border-radius:10px;color:white;padding:11px;margin:10px 0}select{font-size:14px;margin:16px 0 0}article section+section{border-top:1px solid #304055}section strong{color:#95cded}section small{display:block;margin-top:8px}
+.mock{display:inline-block;font-weight:bold;background:#e5edf7;color:#172238;padding:7px 16px;border-radius:7px}
+.answer{padding:14px;background:#09131f;border:1px solid #315068;border-radius:10px;margin:12px 0;overflow-wrap:anywhere}
+#activity:not(:empty){margin:18px 0;padding:16px;border:1px solid #2b4055;border-radius:16px;background:#12202f}
+#activity button{background:#254968;color:#fff}#activity button:hover{background:#315976}
+#activity button[aria-pressed=true]{background:#75d4ff;color:#051623}
+#activity details{border:none;padding:0;margin:0}details p{margin:12px 0 0}.options{display:flex;gap:6px;flex-wrap:wrap}.options button{flex:1;font-size:14px;padding:10px}
+#bottom{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;margin:18px 0}
+#back:disabled{display:none}#go{grid-column:2}#back:disabled+#go{grid-column:1/3}#activity:empty{display:none}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #9dddff}
+@media(min-width:1120px){#index{display:block!important;position:fixed;left:max(12px,calc(50vw - 610px));top:32px;max-height:90vh;overflow:auto;width:245px;padding:6px}#index button{background:none;color:#b8cddd;font-size:14px;text-align:left;padding:7px;min-height:34px}#index button.current{background:#18372f;color:#7ef4ca}#index small{display:block;margin:14px 6px 5px;color:#74ddbf;text-transform:uppercase;font-size:11px;letter-spacing:.08em}select{display:none}main{position:relative;left:40px}}
+#trail{--mint:#7ef6c9;--blue:#88d8ff;font-size:16px}
+#trail .flowbox{background:#101b29;border:1px solid #35485f;padding:16px;border-radius:16px}
+#trail .line{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:16px;font-weight:650}
+#trail .line span{color:#061926;background:var(--blue);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px}
+#trail .addr{display:flex;align-items:center;flex-wrap:wrap;border-radius:10px;background:#060d16;padding:11px;font:15px monospace;color:#c0cee1}
+#trail mark{border-radius:5px;padding:1px 5px;color:var(--mint);background:#144036;font-weight:bold;overflow-wrap:anywhere}
+#trail .hint{color:#becfe3;margin:9px 0 0;font-size:15px}
+#trail .arrow{display:block;margin:2px auto;height:28px;width:24px;color:var(--blue)}
+#trail .ticket{display:flex;align-items:center;gap:14px;background:#e9f4fc;color:#132b3c;padding:12px 16px;border-radius:10px;font-size:20px;font-weight:700}
+#trail .ticket mark{background:#a4eed0;color:#0c503b}#trail .ticket small{display:block;color:#43596b;font-size:12px;font-weight:600}
+#trail .ticket svg{width:62px;flex:none}
+#trail button{font-size:15px;border:1px solid #42617c;background:#1a3146;color:white;padding:9px 10px;min-height:42px}
+#trail .names{display:flex;gap:8px;margin:10px 0 0}
+#trail button[aria-pressed=true]{color:#052c23;background:#7ef6c9;border-color:#7ef6c9}
+#trail h2{margin:24px 0 10px;font-size:22px}#trail .outcomes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+#trail .outcomes>div{background:#132333;border-radius:12px;padding:13px;border-top:3px solid var(--mint)}
+#trail .outcomes>div+div{border-color:#ffad9b}#trail .outcomes b{display:block;margin-bottom:6px}
+#trail .outcomes p{font-size:15px;margin:0}#trail details{margin:10px 0;padding:12px 0}
+#trail code{overflow-wrap:anywhere}#trail .fresh{animation:light .6s ease both}
+@keyframes light{0%,100%{box-shadow:none}35%{box-shadow:0 0 0 3px #7ef6c9,0 0 20px #7ef6c94f}}
+@media(max-width:520px){#trail .outcomes{grid-template-columns:1fr}#trail .addr{font-size:13px}#trail .flowbox{padding:12px}#trail .ticket{font-size:17px;gap:8px;padding:10px}#trail .ticket svg{width:46px}}
+@media(prefers-reduced-motion:reduce){#trail .fresh{animation:none}}#trail .serverPic{display:flex;gap:14px;align-items:center}#trail .serverPic svg{flex:none}#trail .act{margin-top:12px;background:#69edbc;color:#062c24}#trail .act:disabled{background:#24344a;color:#b3c0d0;cursor:default}#trail .names button{min-width:0;flex:1;padding:8px 4px}#trail .ticket>div{min-width:0;overflow-wrap:anywhere}#trail button:hover:not(:disabled){filter:brightness(1.18)}
+#trail #payload{background:#101e2f;border:1px solid #42617c;border-radius:16px;padding:16px;margin:22px 0}#payload>small{display:block;color:#88d8ff;font-weight:700;letter-spacing:.04em}#trail #payload h2{margin:7px 0 12px}#payload .options{margin:12px 0 18px}#payload #sampleIn{display:block;padding:12px;background:#060d16;color:#7ef6c9;border-radius:8px;margin:6px 0 12px}#payload .outcomes{overflow-wrap:anywhere}#payload #sampleWhy{border-left:3px solid #88d8ff;padding-left:12px}#trail #payload details{margin-bottom:0;padding-bottom:0;font-size:15px}#trail #payload .options button{flex:1 1 100px;padding:8px 4px}#studio{background:#0d1928;border:1px solid #36546c;border-radius:18px;overflow:hidden;margin:16px 0 22px;box-shadow:0 15px 36px #03071244}
+#studio .top{display:flex;align-items:center;justify-content:space-between;padding:9px 16px;color:#8fdcfe;background:#17293d;font-size:12px;letter-spacing:.06em;font-weight:700}
+#studio #redo{width:auto;color:#c6daea;background:none;font-size:14px;padding:6px 0;min-height:34px}
+#scene{padding:18px;overflow-wrap:anywhere}
+#scene small{display:block;color:#b9cee1;font-size:13px;margin-bottom:6px}
+#scene .paper{padding:15px;background:#edf7fd;color:#132d40;border-radius:11px;margin:10px 0 14px}
+#scene .paper small{color:#43617b}
+#scene .paper code{color:#115671}
+#scene .paper strong{display:inline;font-size:20px;color:#135746}
+#scene .pair{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+#scene .pair>*{min-width:0;margin:0}
+#scene .dark{background:#060e17;border:1px solid #2d4359;border-radius:11px;padding:14px}
+#scene .keys{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+#scene .keys button{flex:1 1 105px;width:auto;background:#203954;color:#e5f1ff;padding:10px;font-size:15px;border:1px solid #385670}
+#scene .keys button[aria-pressed=true]{color:#052820;background:#79eaca}
+#scene button:disabled{opacity:.65;cursor:default}
+#scene .track{display:grid;grid-template-columns:1fr 1.32fr 1fr;align-items:center;text-align:center;gap:6px;margin:4px 0 18px}
+#scene .track svg{display:block;margin:0 auto 6px;width:76px;max-width:100%;height:65px}
+#scene .track b{font-size:14px}#scene .track small{margin:0}
+#routeLine{font-size:32px;color:#78edc9;font-weight:700;line-height:1.1}
+#scene .g{color:#7cf0cd;font-weight:700}#scene .paper .g{color:#095948;background:#b1efd6;padding:1px 4px;border-radius:4px}
+#scene .tree{text-align:center;margin:0 0 18px}
+#scene .branch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#scene .branch>div{font-size:14px;padding:10px 3px;border:1px solid #3b5774;border-radius:10px;background:#15263b}
+#scene .tree svg{display:block;margin:0 auto;width:68%;height:26px}
+#scene .branch .lit{border-color:#7df8d5;background:#153d37;color:#9cfbe2}
+#scene .tree>b{display:inline-block;padding:6px 22px;border-radius:8px;background:#274059}
+#scene .rail{display:flex;align-items:center;justify-content:space-between;color:#a6cbeb;font-size:14px;font-weight:600;gap:7px}
+#scene .rail span{border-bottom:3px solid #344861;padding-bottom:6px}
+#scene .rail .now{color:#8ff4d4;border-color:#6ae4be}
+#scene .big{font-size:25px;font-weight:700}#scene #cupsArt{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
+#scene #cupsArt svg{width:43px}
+#liveNote{font-size:15px;color:#dbedff;padding:15px 18px;background:#162b3b;border-top:1px solid #31536e;overflow-wrap:anywhere}
+#liveNote:empty{display:none}
+#scene .result{margin:12px 0}#scene input{margin:6px 0 12px}
+#scene code{white-space:pre-wrap;overflow-wrap:anywhere}
+#scene .quizchoice{display:block;background:#203c54;color:#edf7ff;text-align:left;margin:8px 0;font-weight:500}
+#scene .quizchoice.right{background:#245849}#scene .quizchoice.wrong{background:#693843}
+#scene progress{width:100%;accent-color:#67eece;height:9px}#scene label{font-size:15px}
+#scene svg{vertical-align:middle}#scene button:hover{filter:brightness(1.1)}
+#scene .motion,#liveNote.motion{animation:spot .5s ease-out}
+@keyframes spot{from{box-shadow:inset 0 0 0 2px #60edc4;transform:translateY(3px)}to{box-shadow:none;transform:none}}
+@media(max-width:460px){#scene{padding:13px}#scene .pair>.paper,#scene .pair>.dark{padding:10px;font-size:15px}#scene .track b{font-size:13px}#scene .rail{font-size:12px}#scene .branch>div{font-size:12px}#scene .big{font-size:22px}}
+@media(prefers-reduced-motion:reduce){#scene .motion,#liveNote.motion{animation:none}}
+#jump{margin-top:12px}#phase{color:#8bcbed}article{margin-top:0}
+#explain summary{margin-bottom:14px}#explain{padding-top:10px;margin:10px 0 0}
+#scene .bubble{border-radius:15px 15px 15px 0;background:#ccefe7;padding:10px;color:#113d38}
+#scene .bubble:empty{display:none}#studio h2{line-height:1.25;font-size:20px;margin:10px 0 16px}
+#trail textarea{display:block;font:inherit;width:100%;padding:12px;background:#09121e;color:white;border:1px solid #45607b;border-radius:10px;resize:vertical;margin:6px 0 12px}#trail form{margin-bottom:14px}#trail form .act{margin:0}#trail label{font-size:15px;color:#c1dbec}#trail .menuList{font-size:16px;font-weight:500;margin-top:8px}#trail #middle,#trail #seen,#trail .ticket>div,#trail .addr mark{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}#hello{overflow-wrap:anywhere}#trail .serverPic>div{min-width:0}#trail input{font-size:16px}
+#scene .storetop,#scene .food,#scene .counter,#scene .searchline{display:flex;align-items:center;gap:9px}#scene .storetop{justify-content:space-between;margin-bottom:15px;color:#8ceacc}#scene #bag{font-size:14px}#scene .searchline input{margin:0;min-width:0;flex:1}#scene .searchline button,#scene .food button{width:auto;flex:none}
+#scene .searchline{margin:6px 0}#scene #quick .keys button{font-size:14px;flex:1 1 55px;padding:6px;min-height:37px}#scene .food{border-top:1px solid #7099af46;min-height:55px;font-size:15px}#scene .food>span{flex:1}#scene .food button{background:#145a50;color:white;padding:6px 10px;min-height:36px;font-size:14px}#scene .counter button{width:34px}#scene .counter b{min-width:18px;text-align:center}#scene #log{font-size:14px;color:#89e6cb}#scene #log details{padding:8px 0;margin:4px 0}#scene #log code{display:block;max-height:165px;overflow:auto;font-size:13px}#scene #receipt button,#scene #shortcuts button{margin-top:10px}#scene #shortcuts button{text-align:left;background:#d7e9f5;color:#133249;overflow-wrap:anywhere}#scene #orderSummary>button{margin-top:10px}#scene #products{max-height:290px;overflow:auto}#scene .track{margin:14px 0 10px}#scene .track svg{height:48px}
+@media(max-width:450px){#scene .searchline button{padding:8px 12px}#scene .food{font-size:14px}#scene .food button{font-size:13px}#scene #quick .keys button{font-size:12px}}
+#behind{background:#0d1928;border:1px solid #36546c;border-radius:16px;padding:16px;margin:0 0 20px}#behind p{margin:8px 0 0;font-size:17px}#behind>b{color:#69edbc}#behind small{display:block;margin:12px 0 4px}#behind code{display:block;background:#060d16;border-radius:8px;padding:10px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+/* browser window */
+#studio{border-radius:14px;border-color:#4a6076;box-shadow:0 24px 50px #0008}
+#studio .top{background:#1d2b3a;padding:8px 14px}#studio .top #demoTitle::before{content:"● ● ●";color:#ff8f70;letter-spacing:2px;margin-right:12px}
+.urlbar{display:flex;gap:8px;align-items:center;background:#2a3b4d;padding:8px 10px}.urlbar div{flex:1;min-width:0;background:#f1f5f8;color:#1d2b3a;border-radius:20px;padding:6px 14px;font-size:13px;overflow-wrap:anywhere}
+#studio .urlbar button{width:36px;min-height:34px;padding:0;background:transparent;color:#fff}
+#scene{background:#fbfaf6;color:#1c2a26}
+#scene small,#scene label,#scene .track b,#scene #log,#scene .rail,#scene p{color:#40564e}
+#scene .storetop{background:#0f5c4a;color:#fff;margin:-18px -18px 16px;padding:14px 18px;font-size:19px}
+#scene .paper{background:#fff;border:1px solid #d5ded8;box-shadow:0 3px 10px #0f3b2f14}
+#scene .dark{color:#e8f4ff}#scene .dark small{color:#9fc4e0}
+#scene input,#scene select{background:#fff;color:#14241f;border-color:#8aa89b}
+#scene h2,#scene>strong{color:#14241f}#scene #routeLine{color:#0f7a5f}#scene .food{border-color:#d5ded8}
+#scene .branch>div,#scene .tree>b{color:#fff;background:#24445c}
+#scene button:active,#go:active{transform:scale(.96)}
+#behind.playing .stepcard{opacity:.25;transition:opacity .4s}#behind.playing .stepcard.on{opacity:1}#behind.playing .stepcard.on code{outline:2px solid #69edbc}
+#behind .stepcard{border-left:2px solid #36546c;padding-left:12px}#behind #play{margin:12px 0 0}
+@media(max-width:460px){#scene .storetop{margin:-13px -13px 14px}}
+.storetop{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}#scene .storetop span{font-size:13px;opacity:.85}
+#trailbar{border-radius:12px;margin-bottom:12px}#trailbar[hidden]{display:none}
+.loading{position:fixed;left:0;top:env(safe-area-inset-top,0px);height:3px;background:#69edbc;z-index:99;animation:load .7s ease-out forwards}@keyframes load{from{width:0}to{width:100%}}
+</style></head>
+<body><aside id="index" hidden aria-label="Course contents"></aside><main>
+<header><b>HERMIT / XSS BASICS</b><span id="step"></span></header><select id="jump" aria-label="Choose a lesson"></select><nav aria-label="Progress"></nav>
+<small id="phase"></small><h1 id="title" tabindex="-1" style="margin-top:8px"></h1><p id="intro"></p>
+<div id="trail" hidden></div><div id="studio"><div class="top"><span id="demoTitle">CANTEEN · TRY IT</span><button id="redo">↻ Reset</button></div><div class="urlbar"><button id="reload" aria-label="Reload the page">⟳</button><div>🔒 <span id="url">campuscafe.example</span></div></div><div id="scene"></div><div id="liveNote" role="status"></div></div><div id="activity"></div><details id="explain"><summary>How it works</summary><article><section><strong id="a"></strong><div id="aa"></div></section><section><strong id="b"></strong><div id="bb"></div></section></article>
+<p id="lesson"></p></details>
+<div id="bottom"><button id="back">← Back</button><button id="go"></button></div>
+<footer>Ashwin Vadakkeel · hermit</footer></main>
+<dialog id="popup" aria-labelledby="hello"><small>Practice popup · Ajith’s browser</small><h2 id="hello">Hi, Ajith!</h2><form method="dialog"><button>OK</button></form></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const course=[
+['The web','What happens when you open a website?',
+'You’re at the college canteen. Search for tea, coffee or a snack. Watch the browser ask for the menu and display the café’s reply.',
+'Your phone','Chrome shows the menu. Chrome is a <b>browser</b>, an app that opens and displays web pages.',
+'The canteen','Another computer keeps the menu and answers questions about it. We call that computer the <b>server</b>.',
+'The browser asks for a page. The server sends back the information the browser needs to show it.'],
+['The web','What are a request and a response?',
+'Search for cold coffee. Watch the <b>request</b> your browser sends and the <b>response</b> it gets back. Open the response data to see what arrived.',
+'1 · Request from your browser','“Please send me the menu.”',
+'2 · Response from the server','“Tea costs ₹10. Coffee costs ₹20.”',
+'The browser uses the answer to draw the menu on your screen. Those sentences are a plain-English version of the exchange.',
+'<button id="ask">Ask for the menu</button><div class="answer" id="reply" role="status" hidden></div>'],
+['The web','What are input and output?',
+'The menu has a search box. You type a word into it. That word is the <b>input</b>. The result the page shows you is the <b>output</b>.',
+'Input','You type <b>Tea</b>.',
+'Output','The menu shows <b>Tea costs ₹10</b>.',
+'Change Tea to Coffee below. Notice which part you control and which part the canteen supplies.',
+'<label for="drink">Your search</label><input id="drink" value="Tea" maxlength="30"><button id="find">Search the menu</button><div class="answer" role="status" id="price">Tea costs ₹10.</div>'],
+['Page basics','How does the browser build the menu?',
+'The server can send a page written in <b>HTML</b>. HTML uses markers called <b>tags</b> to tell the browser which parts are headings, paragraphs or buttons.',
+'What the server sends','<code>&lt;button&gt;Order tea&lt;/button&gt;</code>',
+'What the browser draws','<span class="mock">Order tea</span><small>This sample shows how the button looks. In the next lesson a click will add a cup.</small>',
+'<code>&lt;button&gt;</code> starts the button. <code>&lt;/button&gt;</code> ends it. The words between the tags become the label.',
+'<button id="rename">Change the label to Order coffee</button>'],
+['Page basics','What does JavaScript do?',
+'Add something to your tray and change the quantity. Watch the total update. <b>JavaScript</b> is a programming language that lets a page respond to actions like a click.',
+'The button','HTML gives us a button labelled “Order tea”.',
+'The instruction','The canteen writes a small program that says “When someone clicks, add one cup to the tray.” A program like this is often called a <b>script</b>.',
+'Try adding an item twice. Your tray stays with you as you change lessons. No order goes to the canteen.',
+'<button id="add">Order tea</button><div class="answer" id="cups" role="status">Your tray has 0 cups.</div>'],
+['Page basics','Where did the number change?',
+'Add or remove an item. Which part of the menu page changes without a reload?',
+'The page in memory','The browser keeps a working copy of the page. Each heading, button and piece of text has a place in it.',
+'The name for that copy','Developers call it the <b>Document Object Model</b>, or <b>DOM</b>. JavaScript can pick one part of it and change it.',
+'Watch the tray label below. The button and the rest of the menu stay in place.',
+'<div class="answer">Your tray · <strong id="label">Empty</strong></div><button id="change">Change just the tray label</button>'],
+['Understanding XSS','Can the same words mean two things?',
+'Imagine a teacher writes “Stand up” on the board. You can read those words aloud or follow the instruction and stand up. Browsers also treat text differently depending on how a page uses it.',
+'As ordinary text','<code>&lt;b&gt;Tea&lt;/b&gt;</code><small>You can read every character, including the tags.</small>',
+'As HTML','<b style="font-size:22px">Tea</b><small>The browser follows the tags and makes Tea bold.</small>',
+'Bold text shows that the browser understood HTML. It does not prove that JavaScript ran. That distinction matters in the next lesson.'],
+['Understanding XSS','What is cross-site scripting (XSS)?',
+'A customer should be able to write a review. They should not be able to tell another customer’s browser what to do.',
+'What should happen','Ajith opens the canteen page. His browser displays a customer’s review as words.',
+'What can go wrong','A mistake in the site lets a customer supply instructions that Ajith’s browser runs as part of the canteen page.',
+'<b>Cross-site scripting (XSS)</b> is a security flaw that lets someone make a website run their code in a visitor’s browser. The mistake is in how the website handles input.'],
+['Understanding XSS','Why does XSS matter?',
+'Ajith trusts the canteen website. His browser lets the site’s own scripts update the menu and show his orders. An unwanted script running as part of that page may have those abilities too.',
+'What Ajith sees','The page might show a changed price or misleading instructions. A change on his screen alone does not mean the server changed the bill.',
+'What else could happen','Depending on the site, the script could read information already on the page or perform actions Ajith is allowed to perform.',
+'We’ll use a harmless popup later to represent a visible action. A popup by itself is normal. The important question is who got to control it.'],
+['Types of XSS','Where did those words come from?',
+'Ajith sees three things on the canteen website. Can you guess how each one got there?',
+'On the menu','🔎 &nbsp; Results for <b>Tea</b><br><br>💬 &nbsp; Meera wrote <b>“Great tea!”</b><br><br>☕ &nbsp; Tray for <b>Ajith</b>',
+'What to watch for','Which words came back immediately? Which ones were saved earlier? Which ones did the browser add to the page?',
+'Follow the green words in the next three examples. Each example starts with a normal feature, then shows where XSS could happen.'],
+['Types of XSS','Why did the search word come back?','Ajith searches for tea. Type a search and press Enter. Follow the green words.','','','','',''],
+['Types of XSS','How can Ajith read Monday’s review on Friday?','Meera leaves a review. Save it, then open the page as Ajith four days later.','','','','',''],
+['Types of XSS','How did Ajith’s name get here?','Ajith opens a link and sees <b>Tray for Ajith</b>. He never typed his name. Type your name below and follow the green text.','','','','',''],
+['Check your understanding','Which clue matters?',
+'Assume the site has already allowed someone’s code to run. Choose the term that explains each highlighted clue.',
+'Remember the timing','Same reply means reflected. Saved for later means stored.',
+'Remember the location','An unsafe update by the page’s own JavaScript points to DOM-based XSS.',
+'Try each question. If you get stuck, read the explanation and choose again.',
+'<div id="quiz"></div>'],
+
+['Guided demo','What does a popup mean?',
+'Before looking at where XSS hides, meet the harmless instruction used in the examples.',
+'The instruction','<code>alert("Hi, Ajith!")</code>',
+'How to read it','<b>alert</b> asks the browser to show a message. The parentheses hold what it needs. The quotation marks identify the words to display.',
+'This guide uses a built-in practice popup. It never runs text that a student types. A real review containing just these characters would normally appear as text.',
+'<button id="preview">Preview the message</button>'],
+['Guided demo','First, read an ordinary review',
+'You post a review on Monday. Ajith visits the canteen website on Friday.',
+'Monday · Your saved review','The tea was great!',
+'Friday · Ajith’s screen','<span id="reader">Ajith hasn’t opened the reviews yet.</span>',
+'Open the reviews as Ajith. Notice what he can see.',
+'<button id="open">Open the reviews as Ajith</button>'],
+['Guided demo','Now imagine a mistake in the site',
+'This simulation uses your practice message from the popup lesson. The site has saved a different review. In this simulation, a mistake lets the browser follow the instruction inside it. Ajith only opens the page.',
+'Monday · Instruction in the saved review','<code>alert("Hi, Ajith!")</code>',
+'Friday · Ajith’s screen','<span id="reader">What do you expect to happen when Ajith opens the reviews?</span>',
+'This models stored XSS. Watch what happens before Ajith clicks anything inside the review.',
+'<button id="open">Open the reviews as Ajith</button>'],
+['Guided demo','What changes after the fix?',
+'The developer changes the review page. The site still has the same review, but now the browser displays every character as text.',
+'Monday · Same saved review','<code>alert("Hi, Ajith!")</code>',
+'Friday · Ajith’s screen','<span id="reader">Open the fixed page to compare.</span>',
+'The browser should show the words and punctuation. No message box should appear.',
+'<button id="open">Open the fixed reviews as Ajith</button>'],
+['Prevention','How do developers keep text safe?',
+'For ordinary reviews, the page only needs to display words. JavaScript has a way to put those words into a paragraph as text.',
+'Read this line from right to left','<code>review.textContent = message;</code><small>Take the message on the right and make it the text of the review on the left.</small>',
+'What should a reader see?','For <code>&lt;b&gt;Tea&lt;/b&gt;</code>, the reader should see the brackets too. Try editing the message below.',
+'This works for a plain text paragraph. Other places, such as a link destination, need their own checks.',
+'<label for="msg">Write a practice review</label><input id="msg" value="&lt;b&gt;Tea&lt;/b&gt;" maxlength="120"><small>Ajith sees</small><output id="safe"></output><details><summary>More for developers</summary><p>Use template auto-escaping when building HTML on the server. For intentionally formatted reviews, use a maintained HTML sanitizer. Check link destinations against allowed protocols and sites. Keep user text out of scripts.</p></details>'],
+['Recap','Can you explain XSS to a friend?',
+'Try six questions. Your results will point you to the lessons worth revisiting.',
+'What went wrong?','Someone supplied input. A website handled it in a way that made a visitor’s browser run it as code.',
+'How do you describe the type?','<b>Reflected</b> — the server sent it straight back.<br><b>Stored</b> — the site saved it for later.<br><b>DOM-based</b> — the page’s JavaScript made the unsafe update.',
+'Remember Ajith’s review. The words stayed the same. The fix changed how the page used them.',
+'<button id="again">Practise the three types again</button><details style="margin-top:16px"><summary>Review the key words</summary><p>Browser — app that displays pages.<br>Server — computer that answers requests.<br>HTML — structure of a page.<br>JavaScript — instructions that control behaviour.<br>DOM — working copy of a page.<br>Input — what goes in.<br>Output — what comes out.</p></details>']
+];
+course.push(
+['Understanding XSS','Where does XSS sit in OWASP?','<b>OWASP</b>, the Open Worldwide Application Security Project, is a nonprofit community that shares free guides and tools for building secure software. Its <b>Top 10</b> lists the most critical web app risks. Guess which 2025 category holds XSS.','','','','',''],
+['Tags and attributes','What are tags and attributes?','A <b>tag</b> says what something is. An <b>attribute</b> says how it behaves. Tap each part of this line.','','','','',''],
+['Tags and attributes','Where can XSS hide?','A &lt;script&gt; tag isn’t the only way. Pick a lab example, then run it unsafely and safely.','','','','',''],
+['Prevention','What can XSS do, and what stops it?','Tap an impact or a defence. Blocking &lt;script&gt; alone isn’t enough.','','','','','']);
+const order=[0,1,2,3,4,5,6,7,20,8,9,10,11,12,13,14,21,22,15,16,17,18,19];
+[14,21,22].forEach(i=>course[i][0]='Where XSS hides');course[18][1]='How do developers stop XSS?';
+const num=i=>order.indexOf(i)+1;
+
+const names=['Browser and server','Request and response','Input and output','HTML and tags','JavaScript','The DOM','Text or instructions?','What is XSS?','Why it matters and impact','Three types','Reflected XSS','Stored XSS','DOM-based XSS','Quick practice','Reading a popup','An ordinary review','An unsafe review','The fixed review','Prevention','Recap','OWASP Top 10','Tags and attributes','Where XSS hides','Impact and prevention'];
+let pos=0,group;
+order.forEach((i,p)=>{
+ const phase=course[i][0];
+ if(group!==phase){group=phase;let h=document.createElement('small');h.textContent=phase;$('index').append(h)}
+ let b=document.createElement('button');b.textContent=(p+1)+' · '+names[i];b.onclick=()=>visit(i);$('index').append(b);$('jump').add(new Option(b.textContent,i));document.querySelector('nav').append(document.createElement('i'))
+});
+function visit(i){location.hash=String(i+1)}
+$('jump').onchange=()=>visit(+$('jump').value);$('back').onclick=()=>visit(order[num(pos)-2]);$('go').onclick=()=>visit(order[num(pos)%order.length]);
+const cupArt='<svg viewBox="0 0 80 62" aria-hidden="true"><path d="M53 23Q75 18 65 35Q62 40 52 37" fill="none" stroke="#168871" stroke-width="6"/><path d="M13 18H56V35Q55 49 41 49H29Q13 49 13 34Z" fill="#168871"/><path d="M7 52H71" stroke="#5a91ac" stroke-linecap="round" stroke-width="6"/><path d="M26 13Q21 8 26 3M40 13Q35 8 40 3" fill="none" stroke="#70a3be" stroke-width="3"/></svg>';
+const phone='<svg viewBox="0 0 80 70" aria-hidden="true"><rect x="18" y="2" width="44" height="65" rx="8" fill="#213c56" stroke="#8ad4fc" stroke-width="2"/><rect x="23" y="10" width="34" height="46" rx="2" fill="#dcf4fc"/><path d="M28 18H51M28 27H43M28 36H48" stroke="#278972" stroke-width="4"/><circle cx="40" cy="61" r="2" fill="#b5e0fe"/></svg>';
+const serverIcon='<svg viewBox="0 0 80 70" aria-hidden="true">'+[6,27,48].map(y=>'<g transform="translate(6 '+y+')"><rect width="68" height="16" rx="4" stroke="#87d3ff" stroke-width="2" fill="#213c56"/><path d="M8 8H33" stroke="#87d3ff" stroke-width="3"/><circle cx="56" cy="8" r="3" fill="#77facb"/></g>').join('')+'</svg>';
+function animatePart(el){el.classList.remove('motion');void el.offsetWidth;el.classList.add('motion')}
+function note(t){$('liveNote').textContent=t;animatePart($('liveNote'))}
+function keys(labels,action){
+ const group=document.createElement('div');group.className='keys';
+ labels.forEach((v,k)=>{let b=document.createElement('button');b.textContent=v;group.append(b);b.onclick=()=>{[...group.children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));action(k)}});return group
+}
+let basket=new Map(), lastQuery='', fav='Tea', savedReview='', visitor='Ajith', sampleMessage='Hi, Ajith!', sequence=0;
+const cost=name=>menuItems.find(row=>row[0]===name)[1];
+const totalBill=()=>[...basket].reduce((t,[name,num])=>t+cost(name)*num,0);
+const qty=()=>[...basket.values()].reduce((a,b)=>a+b,0);
+const iconFor=name=>/tea|coffee/i.test(name)?'☕':/juice|soda/i.test(name)?'🥤':/dosa/i.test(name)?'🥞':/sandwich/i.test(name)?'🥪':'🥟';
+function make(tag,content,style){const e=document.createElement(tag);e.textContent=content;if(style)e.className=style;return e}
+function action(text,handler){let b=make('button',text);b.type='button';b.onclick=handler;return b}
+function shop(i){
+ const scene=$('scene'),stock=i<=2,net=i<2;
+ scene.innerHTML='<div class="storetop"><b>Campus Café</b><span id="bag"></span></div>'+
+ (stock?'<form id="shopForm"><label for="searchBox">Find food or drinks</label><div class="searchline"><input id="searchBox" type="search" maxlength="65" autocomplete="off" placeholder="Try tea or dosa"><button>Search</button></div></form><div id="quick"></div>':'')+
+ (net?'<div class="track"><div>'+phone+'<b>Browser</b></div><div><small id="journey">Ready</small><div id="routeLine">····</div></div><div>'+serverIcon+'<b>Server</b></div></div><div id="log" aria-live="polite"></div>':'')+
+ (i===5?'<div class="tree"><b>Menu page</b><svg viewBox="0 0 300 26" preserveAspectRatio="none" aria-hidden="true"><path d="M150 0V26M1 26V13H299V26" fill="none" stroke="#6498b7" stroke-width="2"/></svg><div class="branch"><div>Heading</div><div>Menu</div><div id="node">Tray</div></div></div>':'')+
+ '<div class="paper" id="products"></div><div id="orderSummary"></div><div id="receipt" hidden></div>';
+ let shown=[];
+ function cart(){
+ $('bag').textContent=qty()+' in tray · ₹'+totalBill();
+ if(i===5){$('node').textContent='Tray · '+qty();$('node').classList.add('lit');animatePart($('node'))}
+ const order=$('orderSummary');order.replaceChildren();
+ if(!qty()){if(!stock)order.textContent='Tray empty. Add something from the menu.';return}
+ order.append(make('small','YOUR TRAY'));
+ for(const [name,num] of basket){
+ let row=make('div','','food'),controls=make('div','','counter');
+ const minus=action('−',()=>adjust(name,-1)),plus=action('+',()=>adjust(name,1));
+ minus.setAttribute('aria-label','Remove one '+name);plus.setAttribute('aria-label','Add one '+name);
+ controls.append(minus,make('b',num),plus);row.append(make('span',name+' · ₹'+cost(name)*num),controls);order.append(row)}
+ order.append(action('Review order · ₹'+totalBill(),()=>{
+ const panel=$('receipt');panel.hidden=false;panel.className='paper';
+ panel.replaceChildren(make('small','PRACTICE ORDER · PICKUP'),make('b',qty()+' items · ₹'+totalBill()),make('div','No payment or real order will be made.'));
+ panel.append(action('Confirm practice order',()=>{const sum=totalBill();basket.clear();cart();panel.replaceChildren(make('b','Order confirmed · ₹'+sum),make('div','Practice pickup ticket #101'));note('Your practice tray is empty again. No money changed hands.')}));panel.scrollIntoView({block:'nearest'})
+ }));
+ }
+ function adjust(name,delta){
+ const before=qty(),num=(basket.get(name)||0)+delta;if(num>20)return note('This practice tray allows up to 20 of each item.');
+ if(num>0)basket.set(name,num);else basket.delete(name);fav=name;$('receipt').hidden=true;cart();animatePart($('bag'));
+ note(i===5?'The tray changed from '+before+' to '+qty()+'. The browser updated the count and price without reloading the menu.':'You '+(delta>0?'added':'removed')+' one '+name.toLowerCase()+'. '+before+(delta>0?' + 1':' − 1')+' = '+qty()+' in the tray. Total ₹'+totalBill()+'.');
+ }
+ function list(q){
+ shown=matches(q);const out=$('products');out.replaceChildren(make('small',q?'RESULTS FOR “'+q+'”':'TODAY’S MENU'));
+ if(!shown.length)out.append(make('div','Nothing matched. Try “coffee” or browse all items.'));
+ for(const [name,price] of shown){
+ const row=make('div','','food');const b=action('+ Add',()=>adjust(name,1));b.setAttribute('aria-label','Add '+name);
+ row.append(make('span',iconFor(name)+' '+name),make('b','₹'+price),b);out.append(row)}
+ animatePart(out);
+ }
+ function run(q){
+ const ticket=++sequence;lastQuery=q;
+ if(!net){list(q);note(q?'Your input was “'+q+'”. The output contains '+shown.length+' matching items.':'The full menu is visible. Type part of a name to filter it.');return}
+ const valid=()=>ticket===sequence&&pos===i;
+ $('journey').textContent='Request';$('routeLine').textContent='⟶';$('products').textContent='Searching the menu…';
+ const path='/menu'+(q?'?'+new URLSearchParams({q}):'');
+ $('log').replaceChildren(make('div',i===0?(q?'1 · Browser asks for “'+q+'”.':'1 · Browser asks for the full menu.'):'1 · GET '+path));
+ note('Your browser sent a request. The café server is finding matches.');
+ setTimeout(()=>{if(!valid())return;
+ $('journey').textContent='Response';$('routeLine').textContent='⟵';
+ const count=matches(q).length;
+ $('log').append(make('div',i===0?'2 · Server sends back '+count+' matching items.':'2 · 200 OK · '+count+' matching items'));
+ note('The server replied. Now the browser draws the results.');
+ },500);
+ setTimeout(()=>{if(!valid())return;
+ $('journey').textContent='Complete';$('routeLine').textContent='✓';list(q);
+ if(i===1){const details=document.createElement('details');details.append(make('summary','See the sample response data'),make('code',JSON.stringify(shown.map(([item,rupees])=>({item,rupees})),null,2)));$('log').append(details)}
+ note(!shown.length?'The search worked. The server found zero matches. Try “tea”.':i===1?'GET asks for data. 200 OK means the request succeeded. Try a different word and watch the address change.':'A single search started both steps automatically. Add an item to your tray or search again.');},980)
+ }
+ cart();
+ if(!stock){list('');note(i===5?'Use + Add or the tray controls. Watch the highlighted tray count in the diagram.':'Add two items and change their quantities. JavaScript recalculates your total.');return}
+ const box=$('searchBox');box.value=lastQuery;box.onfocus=()=>box.select();
+ $('quick').append(keys(['Tea','Coffee','Dosa','All items'],j=>{box.value=['Tea','Coffee','Dosa',''][j];run(box.value)}));
+ $('shopForm').onsubmit=e=>{e.preventDefault();run(box.value.trim())};
+ box.oninput=()=>{if(i===2)run(box.value.trim());else{sequence++;$('journey').textContent='Ready';$('routeLine').textContent='····';$('log').replaceChildren();$('products').textContent='Press Search to see results.';note('Press Enter or Search. The server will reply automatically.')}};
+ if(i===2)run(box.value);else{$('products').textContent='Search for a drink or choose All items.';note('Type a search or tap a shortcut. The request and response are simulated on this device.')}
+}
+function practicePost(i){
+ const root=$('scene');
+ if(i===3){
+ root.innerHTML='<label for="custom">Name a menu special</label><input id="custom" maxlength="32"><div class="dark"><small>BUTTON HTML</small><code id="htmlLabel"></code></div><div class="paper"><small>CUSTOMER PREVIEW</small><button id="rendered"></button></div>';
+ const input=$('custom');input.value=fav;
+ input.oninput=()=>{const v=input.value.trim(),label='Order '+v;$('rendered').textContent=label;$('rendered').disabled=!v;$('htmlLabel').textContent=$('rendered').outerHTML.replace(/ id="rendered"/,'');note('Editing the menu name updates the words between the button tags. Try the preview button.')};
+ input.oninput();$('rendered').onclick=()=>note('You clicked “'+$('rendered').textContent+'”. This is a menu preview. The next lesson adds the order to a working tray.');return
+ }
+ if(i===6){
+ root.innerHTML='<label for="wordEdit">Which item would you recommend?</label><input id="wordEdit" maxlength="45"><small>FORMATTED REVIEW</small><div class="dark"><code id="tags"></code></div><div id="toggleView"></div><div class="paper"><small>REVIEW PREVIEW</small><div id="look"></div></div>';
+ const field=$('wordEdit');field.value=fav;let rich=false;
+ function render(){const word=field.value||'…',s='I recommend <b>'+word+'</b>.';$('tags').textContent=s;
+ if(rich)$('look').replaceChildren('I recommend ',make('b',word),'.');else $('look').textContent=s;
+ note(rich?'The preview applies bold formatting to the item. This does not prove that any script ran.':'The plain-text preview includes both tags. Choose Formatted to compare.')}
+ $('toggleView').append(keys(['Plain text','Formatted'],j=>{rich=!!j;render()}));field.oninput=render;root.querySelector('.keys button').click();return
+ }
+ if(i===7){
+ root.innerHTML='<label for="reviewInput">Meera’s review</label><input id="reviewInput" maxlength="120" value="Loved the tea!"><div class="paper"><small>AJITH’S CAFÉ PAGE</small><b id="cafeHeading">Open until 5 pm</b><div id="readerView" class="bubble"></div></div><div id="compareMode"></div>';
+ const field=$('reviewInput');$('compareMode').append(keys(['Post review','See a simulated error'],k=>{if(!field.value.trim())return note('Write a review first.');$('readerView').textContent=field.value;$('cafeHeading').textContent=k?'Closed today':'Open until 5 pm';animatePart($('cafeHeading'));note(k?'This example deliberately changes the opening hours to model unwanted code. A reviewer should only control their own message.':'The review appeared under the original opening hours. The site still controls the heading.')}));note('Write a review, post it and check whether the opening hours change.');return
+ }
+ if(i===8){
+ root.innerHTML='<label for="productChoice">Check an item on the receipt</label><select id="productChoice"></select><div class="pair"><div class="paper"><small>AJITH’S SCREEN</small><div class="big" id="screenPrice"></div></div><div class="dark"><small>SERVER PRICE</small><div class="big" id="realPrice"></div></div></div><button id="alter">Simulate a misleading price</button>';
+ const select=$('productChoice');menuItems.forEach(([name])=>select.add(new Option(name,name)));select.value=fav;let changed=false;
+ function paint(){const val=cost(select.value);$('realPrice').textContent='₹'+val;$('screenPrice').textContent='₹'+(changed?val+50:val);$('screenPrice').style.color=changed?'#a42643':'#135746';$('alter').textContent=changed?'Refresh from the server':'Simulate a misleading price';note(changed?'The display is ₹50 higher. The price on the server and the practice tray are unchanged.':'Both prices match. Choose a menu item to compare what Ajith sees with the café record.')}
+ select.onchange=()=>{changed=false;paint()};$('alter').onclick=()=>{changed=!changed;paint()};paint();return
+ }
+ if(i===9){
+ root.innerHTML='<label for="customer">Pickup name</label><input id="customer" maxlength="35"><div class="paper"><small>YOUR CAFÉ PAGE · SELECT A LINE</small><div id="shortcuts"></div></div><div class="dark" id="cluePath"></div>';
+ const field=$('customer');field.value=visitor;
+ function refresh(){visitor=field.value.trim()||'Guest';const labels=['Results for '+(lastQuery||fav),'Review · '+(savedReview||'Great tea!'),'Tray for '+visitor];$('shortcuts').replaceChildren(...labels.map((v,j)=>action(v,()=>{$('cluePath').textContent=['Search → server → immediate reply','Earlier review → saved copy → reader','Name → JavaScript → tray label'][j];note(['The search word returned in the reply.','A saved message is available on a later visit.','Your name appears in the label without a new page loading.'][j])})));$('shortcuts').lastChild.click()}
+ field.oninput=refresh;refresh()
+ }
+}
+function studio(i){
+ const el=$('scene');el.replaceChildren();$('liveNote').textContent='';
+ $('redo').onclick=()=>{if(i<3)lastQuery='';if(i===4||i===5)basket.clear();if(i===14)sampleMessage='Hi, Ajith!';draw()};
+ const first=(markup)=>el.innerHTML=markup;
+ const change=(id,msg)=>{$(id).textContent=msg;animatePart($(id))};
+ const rail=(words)=>'<div class="rail">'+words.map(w=>'<span>'+w+'</span>').join(' → ')+'</div>';
+ const light=k=>el.querySelectorAll('.rail span').forEach((a,j)=>a.classList.toggle('now',k===j));
+ if(i<3||i===4||i===5)shop(i);
+ if(i===3||i>=6&&i<=9)practicePost(i);
+ if(i===14){
+ first('<label for="greeting">Choose the words inside the popup</label><input id="greeting" value="Hi, Ajith!" maxlength="45"><div class="dark result"><small>WHAT THE INSTRUCTION LOOKS LIKE</small><code id="instruction"></code></div><button id="preview">Preview my message</button>');
+ $('greeting').value=sampleMessage;const edit=()=>{$('aa').querySelector('code').textContent='alert('+JSON.stringify($('greeting').value)+')';if($('greeting').value.trim())sampleMessage=$('greeting').value;$('instruction').textContent='alert('+JSON.stringify($('greeting').value)+')';$('preview').disabled=!$('greeting').value.trim()};$('greeting').oninput=edit;edit();
+ $('preview').onclick=()=>{$('hello').textContent=$('greeting').value;$('popup').onclose=()=>{$('hello').textContent='Hi, Ajith!';note('The popup showed only the message. The guide used a built-in dialog and treated your words as text.')};$('popup').showModal()};note('Edit the message, then preview it. The code shown here is an illustration. Your input never runs as code.');
+ }
+ if(i>=15&&i<=17){
+ const usual=i===15,unsafe=i===16;
+ first(rail(['Monday','Saved','Friday'])+'<div class="dark result"><small>MONDAY · REVIEW</small>'+(usual?'<label for="post">Write a short review</label><input id="post" maxlength="75" value="The tea was great!">':'<code>alert("Hi, Ajith!")</code>')+'</div><div class="paper"><small>FRIDAY · AJITH’S SCREEN</small><div id="viewer">The reviews are closed.</div></div><button id="open"></button>');
+ let state=usual?0:1,copy='alert('+JSON.stringify(sampleMessage)+')';if(usual)$('post').value=savedReview||'The tea was great!';else{el.querySelector('code').textContent=copy;$('aa').querySelector('code').textContent=copy;}light(state);$('open').textContent=usual?'Save my review':unsafe?'Open the simulated unsafe page':'Open the fixed page';
+ note(usual?'Save the words first. Ajith will open the page later.':unsafe?'The instruction was saved on Monday. See what happens when Ajith visits.':'The review is unchanged. Predict whether a message box will open.');
+ function done(){change('viewer',unsafe?'A popup appeared saying “'+sampleMessage+'”':copy);note(unsafe?'The simulation fired on the later visit. The next lesson keeps the same review and changes how the page displays it.':usual?'Ajith sees the words you saved on Monday. He never needed to type them.':'Every character is visible. The page treats the review as text, so no popup appeared.');$('open').textContent='Replay this example';state=2}
+ $('open').onclick=()=>{if(state===2)return studio(i);if(state===0){copy=$('post').value;if(!copy.trim())return note('Enter a review first.');savedReview=copy;$('post').disabled=true;state=1;light(1);$('open').textContent='Open as Ajith on Friday';note('Saved on Monday. The message will still be available on Friday.');return}
+ light(2);if(unsafe){$('hello').textContent=sampleMessage;$('popup').onclose=done;$('popup').showModal()}else done()};
+ }
+ if(i===18){
+ first('<label for="msg">Try a review with brackets</label><input id="msg" maxlength="120" value="&lt;b&gt;Tea&lt;/b&gt;"><div class="dark"><small>JAVASCRIPT</small><code>review.textContent = message;</code></div><div class="paper"><small>AJITH SEES</small><div id="safe"></div></div><button id="inspectText">Check the result</button><details><summary>What about other places on a page?</summary><p>Use automatic HTML escaping in server templates. Check link destinations against allowed sites and protocols. If a review needs limited formatting, use a maintained HTML sanitizer.</p></details>');
+ $('msg').oninput=()=>{$('safe').textContent=$('msg').value;note('Look for every bracket. Does the review match what you typed?')};$('msg').oninput();
+ $('inspectText').onclick=()=>{const x=$('safe');note(!x.textContent?'Type something first.':x.childElementCount===0&&x.textContent===$('msg').value?'Match confirmed. The review contains text and zero HTML elements inside it. This check covers this preview only.':'The displayed review changed. Check the text again.')};
+ }
+ if(i===19)finalRound();
+}
+function finalRound(){
+ const exam=[
+ ['Which computer answers a menu request?',['The browser','The canteen server'],1,'The browser asks. The server sends back the menu.',0],
+ ['The word Tea appears in bold. What does this prove?',['Formatting took effect','Someone ran a script'],0,'Bold text alone cannot establish that JavaScript ran.',6],
+ ['Which clue points to reflected XSS?',['A review was saved','The input came back in the immediate reply'],1,'Reflected describes input returned in the response to that request.',10],
+ ['A review was saved on Monday and runs unwanted code on Friday. Which term explains the delay?',['Stored','Reflected'],0,'The website kept the review until a later visit.',11],
+ ['Which clue tells you XSS is DOM-based?',['A page contains a button','JavaScript turns input into running code while updating the page'],1,'The unsafe operation is in the browser’s page update.',12],
+ ['Which property displays a review as text inside a paragraph?',['textContent','innerHTML'],0,'textContent displays the characters as text.',18]];
+ let n=0,miss=[];
+ function ask(){
+ const x=$('scene'),[q,options,right,why,lesson]=exam[n];x.innerHTML='<small>FINAL CHECK · '+(n+1)+' OF 6</small><progress value="'+n+'" max="6"></progress><h2>'+q+'</h2>';
+ const next=document.createElement('button');next.textContent=n===5?'See my results':'Next question';next.hidden=true;
+ options.forEach((v,j)=>{const b=document.createElement('button');b.textContent=v;b.className='quizchoice';x.append(b);b.onclick=()=>{
+ if(j!==right)miss.push(lesson);x.querySelectorAll('.quizchoice').forEach((btn,k)=>{btn.disabled=true;btn.classList.add(k===right?'right':'wrong')});
+ note((j===right?'Correct. ':'The answer is “'+options[right]+'”. ')+why);next.hidden=false;
+ }});x.append(next);
+ next.onclick=()=>{if(++n<6){note('Choose one answer.');ask();return}
+ x.innerHTML='<small>FINAL CHECK COMPLETE</small><progress value="6" max="6"></progress><h2>'+(6-miss.length)+' of 6 correct</h2>';
+ miss.forEach(idx=>{let b=document.createElement('button');b.className='quizchoice';b.textContent='Review lesson '+num(idx)+' · '+names[idx];b.onclick=()=>visit(idx);x.append(b)});
+ const retry=document.createElement('button');retry.textContent='Retake the check';retry.onclick=finalRound;x.append(retry);note(miss.length?'Use the links above to revisit the topics you missed.':'You matched all six. Try explaining the three canteen examples in your own words.')};
+ }
+ ask();note('Choose one answer. You’ll get an explanation after each choice.');
+}
+
+function draw(){sequence++;
+ let i=Number(location.hash.slice(1))-1;if(!course[i])i=0;pos=i;
+ let [phase,title,intro,a,aa,b,bb,lesson,activity='']=course[i];if(i!==13)activity='';
+ for(let [key,value] of Object.entries({phase,title,intro,a,aa,b,bb,lesson,activity}))$(key).innerHTML=value;
+ $('step').textContent=num(i)+' of '+order.length;$('jump').value=i;$('back').disabled=!i;$('go').textContent=num(i)===order.length?'Start again ↻':'Next · '+names[order[num(i)]]+' →';
+ document.querySelectorAll('nav i').forEach((x,j)=>x.classList.toggle('on',j<num(i)));
+ document.querySelectorAll('#index button').forEach((x,j)=>{x.classList.toggle('current',j===num(i)-1);if(j===num(i)-1)x.scrollIntoView({block:'nearest'})});
+ $('popup').onclose=null;$('hello').textContent='Hi, Ajith!';
+ const visual=i>=10&&i<=12;
+ $('explain').hidden=visual||i>19;$('explain').open=!visual&&i<19;
+ $('explain').querySelector('summary').textContent=i===19?'Review the key ideas':'How it works';
+ $('trail').hidden=!visual;$('studio').hidden=visual||i===13;
+ $('activity').hidden=i!==13;
+ if(i!==13)$('activity').replaceChildren();
+ if(i===10||i===11)canteenDiagram(i===11);else if(i===12)trayDiagram();else $('trail').replaceChildren();
+ if(visual)payloadDemo(i);
+ $('scene').replaceChildren();
+ if(i===13)practice();else if(!visual)studio(i);
+ if(i===8||i===18||i>19)extra(i);
+ $('demoTitle').textContent=i===19?'YOUR RESULTS · 6 QUESTIONS':i===7||i===8||i===16?'CANTEEN · SIMULATION':'CANTEEN · TRY IT';
+ $('title').focus({preventScroll:true});window.scrollTo(0,0)
+}
+function canteenDiagram(stored){
+ const root=$('trail');
+ const choices=stored?['Great tea!','Loved it!','Too sweet!']:['Tea','Coffee','Juice'];
+ const icon=stored?'<path d="M6 8h44v29H25L13 47V37H6Z" fill="#cae9e4" stroke="currentColor" stroke-width="3"/><path d="M15 18h25M15 26h17" stroke="currentColor" stroke-width="3"/>':'<circle cx="23" cy="22" r="15" fill="#c8ede5" stroke="currentColor" stroke-width="4"/><path d="M35 34l13 13" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>';
+ const symbol='<svg viewBox="0 0 56 54" aria-hidden="true" style="color:#226c69;width:44px">'+icon+'</svg>';
+ const flow='<svg class="arrow" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 2V25 M4 17L12 25L20 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const server='<svg aria-hidden="true" viewBox="0 0 52 48" width="44" height="42"><g stroke="#8ad6ff" fill="#1a4057" stroke-width="2"><rect x="3" y="4" width="46" height="17" rx="4"/><rect x="3" y="27" width="46" height="17" rx="4"/></g><path d="M12 13h13M12 36h13" stroke="#8ad6ff" stroke-width="3"/><circle cx="40" cy="13" r="3" fill="#7ef6c9"/><circle cx="40" cy="36" r="3" fill="#7ef6c9"/></svg>';
+ root.innerHTML=`<div class="flowbox"><div class="line"><span>1</span>${stored?'Monday · Meera writes a review':'Ajith searches the menu'}</div>
+ <div class="addr">${stored?'Review · ':'canteen.example/menu?q='}<mark id="inputWord"></mark></div>
+ <div class="names" role="group" aria-label="${stored?'Choose a review':'Search for a drink'}">${choices.map(v=>'<button>'+v+'</button>').join('')}</div>
+ <p class="hint">${stored?'Choose a message, then save it.':'Pick a drink. Watch the word after <b>?q=</b> travel to the canteen and back.'}</p>
+ ${stored?'<button class="act" id="saveReview">Save review</button>':''}</div>${flow}
+ <div class="flowbox"><div class="line"><span>2</span>${stored?'The canteen keeps a copy':'The server answers this search'}</div>
+ <div class="serverPic">${server}<div id="middle"></div></div>
+ ${stored?'<button class="act" id="later" disabled>Skip to Friday · Open as Ajith</button>':''}</div>${flow}
+ <div class="flowbox"><div class="line"><span>3</span>${stored?'Friday · Ajith reads the reviews':'Ajith sees the result'}</div>
+ <div class="ticket">${symbol}<div id="seen"></div></div></div>
+ <p role="status" id="signal" class="hint"></p>
+ ${stored?`<h2>Why call it “stored”?</h2><p>Meera can close the page on Monday. Ajith still sees her words on Friday because the canteen saved them. He only asked to see the reviews.</p>`:`<h2>Why call it “reflected”?</h2><p>The server sends the search word straight back in its answer. If Ajith opens a shared search link, the word comes from that link. He doesn’t have to type it himself.</p>`}
+ <h2>When would this be XSS?</h2>
+ <div class="outcomes"><div><b>Safe · Words on screen</b><p>${stored?'Ajith can read Meera’s review. The browser treats the message as text.':'The browser displays the search word as text. Seeing the word again is normal.'}</p></div>
+ <div><b>Unsafe · Code runs</b><p>${stored?'If the saved review makes the browser run the reviewer’s code when Ajith opens the page, that’s <b>stored XSS</b>.':'If the server’s reply lets code supplied through the search link run in Ajith’s browser, that’s <b>reflected XSS</b>.'}</p></div></div>
+ <div class="answer"><b>Remember</b> · ${stored?'One person saves a message. Someone else can read it later.':'One search goes out. The same word comes back in that reply.'}</div>
+ <small>This is a local simulation. Nothing is sent to a real canteen.</small>`;
+ typedExamples(stored,choices);
+}
+const menuItems=[['Tea',10],['Coffee',20],['Juice',30],['Lemon tea',15],['Cold coffee',40],['Mango juice',35],['Masala dosa',50],['Veg sandwich',45],['Lime soda',25],['Samosa',15]];
+function matches(q){return menuItems.filter(([name])=>name.toLowerCase().includes(q.toLowerCase()))}
+function textMark(value){const m=document.createElement('mark');m.textContent=value;return m}
+function typedExamples(stored,choices){
+ const root=$('trail'),buttons=[...root.querySelectorAll('.names button')],addr=root.querySelector('.addr');
+ const form=document.createElement('form');form.innerHTML=stored?'<label for="yourWords">Write your own review</label><textarea id="yourWords" rows="3" maxlength="240" placeholder="How was your meal?"></textarea>':'<label for="yourWords">Search the canteen menu</label><input type="search" id="yourWords" placeholder="Try tea, dosa or juice" maxlength="80"><button class="act" type="submit">Search</button>';
+ addr.before(form);const input=$('yourWords');
+ input.required=true;input.autocomplete='off';
+ root.querySelector('.hint').textContent=stored?'Write a review or choose a sample. Save it before opening the reader’s view.':'Type your own words and press Enter. The buttons below the address are shortcuts.';
+ let saved='';
+ function lit(id,delay){const a=$(id);a.classList.remove('fresh');void a.offsetWidth;a.style.animationDelay=delay+'ms';a.classList.add('fresh')}
+ function sync(){
+ const q=input.value.trim();buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(choices[j]===q)));
+ $('inputWord').textContent=stored?q||'Your draft':new URLSearchParams({q}).toString().slice(2);
+ input.setCustomValidity('');
+ if(stored){$('saveReview').disabled=!q||q===saved;$('signal').textContent=saved?'Ajith sees the last saved review, even if you edit this draft.':'Write a review and save it.'}
+ else{$('middle').textContent='Waiting for your search.';$('seen').textContent='Press Search to see matching items.';$('signal').textContent='The address above shows how the search will travel.'}
+ }
+ function run(){
+ const q=input.value.trim();if(!q){input.setCustomValidity('Please type something first.');input.reportValidity();return}
+ if(stored){
+ saved=q;savedReview=q;$('middle').replaceChildren('Saved on Monday',document.createElement('br'),textMark(saved));$('seen').textContent='Ajith hasn’t opened this review yet.';$('later').disabled=false;$('saveReview').disabled=true;
+ $('signal').textContent='Saved for this lesson. Now open as Ajith.';lit('middle',0);$('later').focus({preventScroll:true});return}
+ lastQuery=q;const results=matches(q);
+ $('middle').replaceChildren('The server receives ',textMark(q),' and replies with ',String(results.length),' matching item'+(results.length===1?'':'s')+'.');
+ $('seen').replaceChildren('Results for ',textMark(q));
+ const list=document.createElement('div');list.className='menuList';
+ for(const [name,price] of results){const row=document.createElement('div');row.textContent=name+' · ₹'+price;list.append(row)}
+ if(!results.length)list.textContent='No matches. Try tea, juice or dosa.';
+ $('seen').append(list);$('signal').textContent='The search word came back in the same reply, even if no items matched.';lit('inputWord',0);lit('middle',270);lit('seen',530);
+ }
+ input.oninput=sync;input.onfocus=()=>{if(!stored)input.select()};form.onsubmit=e=>{e.preventDefault();run()};
+ if(stored){
+ $('middle').textContent='No review saved yet.';$('seen').textContent='Waiting for a saved review.';
+ $('saveReview').onclick=run;
+ $('later').onclick=()=>{const author=document.createElement('small');author.textContent='MEERA · POSTED MONDAY';$('seen').replaceChildren(author,textMark(saved));lit('seen',0);$('signal').textContent='Ajith sees the saved copy. The draft stays on Meera’s side.'}
+ }
+ buttons.forEach((b,j)=>b.onclick=()=>{input.value=choices[j];sync();if(!stored)run()});
+ input.value=stored?(savedReview||choices[0]):(lastQuery||choices[0]);sync();if(!stored)run();
+}
+function payloadDemo(i){
+ const n=i-10,word=['Tea','Great tea!','Ajith'][n],prefix=['Results for ','Review · ','Tray for '][n];
+ const box=document.createElement('section');box.id='payload';
+ $('trail').querySelector('h2').before(box);
+ box.innerHTML=`<small>TRY IT · LOCAL SIMULATION</small>
+ <h2>What if the input looks like code?</h2>
+ <p>A <b>payload</b> is the part of the input meant to cause an effect. Try the bold tags first. Then compare them with the popup example. You can edit this practice sample independently.</p>
+ <div class="options" role="group" aria-label="Choose an example"><button>1 · Plain text</button><button>2 · Bold tags</button><button>3 · Popup</button></div>
+ <label for="mySample">Type your own words or popup message</label><input id="mySample" maxlength="75" autocomplete="off"><small id="sourceCaption"></small><code id="sampleIn"></code>
+ <div id="tripText"></div>
+ <button class="act" id="trySample"></button>
+ <div id="comparison" hidden>
+ <div class="outcomes"><div><b>Shown as text</b><div id="literalSample"></div></div><div><b id="otherTitle"></b><div id="modelSample"></div></div></div>
+ <div id="sampleWhy" role="status"></div></div>
+ <details><summary>What is this demo simulating?</summary><p>The guide draws the bold word and opens its own practice popup. It never executes the sample text. The line of JavaScript shows what a popup instruction looks like. Typing that line into a normal field just gives you text.</p></details>`;
+ const buttons=[...box.querySelectorAll('.options button')],run=$('trySample');
+ let mode=0;const custom=$('mySample');
+ custom.value=(n===0?lastQuery:n===1?savedReview:visitor).slice(0,75)||word;custom.onfocus=()=>custom.select();
+ custom.oninput=()=>pick(mode);custom.onkeydown=e=>{if(e.key==='Enter')run.click()};
+ function pick(k){
+ mode=k;const own=custom.value.trim();run.disabled=!own;
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===k)));
+ const value=[own,'<b>'+own+'</b>','alert('+JSON.stringify(own)+')'][k];
+ $('comparison').hidden=true;
+ $('sourceCaption').textContent=['Search input','Monday · Review input','Name read from the link'][n];
+ $('sampleIn').textContent=value;
+ $('tripText').textContent=['The server repeats this input in its reply to the search.','Meera saves the review on Monday. Ajith will read it on Friday.','The page’s JavaScript reads this value and updates the tray label inside the browser.'][n];
+ run.textContent=['Show the search reply','Save the review','Update the tray label'][n];
+ let saved=false;
+ run.onclick=()=>{
+ if(n===1&&!saved){saved=true;$('tripText').textContent='Saved on Monday. No popup has appeared. Now see what happens when Ajith reads it.';run.textContent='Friday · Open as Ajith';return}
+ $('comparison').hidden=false;
+ $('literalSample').textContent=prefix+value;
+ $('otherTitle').textContent=k===2?'Simulated XSS':'Read as HTML';
+ const out=$('modelSample');out.textContent=prefix;
+ if(k===0)out.append(own);
+ if(k===1){const bold=document.createElement('b');bold.textContent=own;bold.style.display='inline';out.append(bold)}
+ if(k===2)out.textContent='A popup says “'+own+'”';
+ $('sampleWhy').textContent=['This practice mode displays your whole input as text on both sides.','The tags made the words bold on the right. That shows HTML formatting. It does not prove that JavaScript ran.',[
+ 'The simulated popup appeared when the search reply reached the browser. The clue for reflected XSS is the immediate reply.',
+ 'The simulated popup appeared when Ajith opened the saved review. The clue for stored XSS is the later visit.',
+ 'The simulated popup appeared when JavaScript updated the label. The clue for DOM-based XSS is where the browser turned data into an instruction.'
+ ][n]][k];
+ run.textContent=k===2?'Replay the popup':'Show again';
+ if(k===2){sampleMessage=own.slice(0,45);$('hello').textContent=own;$('popup').onclose=()=>{$('hello').textContent='Hi, Ajith!'};$('popup').showModal()}
+ };
+ }
+ buttons.forEach((b,j)=>b.onclick=()=>pick(j));pick(0)
+}
+function trayDiagram(){
+ const root=$('trail');
+ root.innerHTML=`<div class="flowbox">
+<div class="line"><span>1</span>The name starts in the link</div>
+<div class="addr">canteen.example/tray#<mark id="fromName">Ajith</mark></div>
+<div class="names" role="group" aria-label="Choose a sample link"><button aria-pressed="true">Ajith</button><button aria-pressed="false">Meera</button><button aria-pressed="false">Ashwin</button></div>
+<p class="hint">Look after the <b>#</b>. That part of the link is where the page gets the name.</p>
+</div>
+<svg class="arrow" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 2V25 M4 17L12 25L20 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div class="flowbox">
+<div class="line"><span>2</span>JavaScript reads the name</div>
+The browser finds <mark id="readName">Ajith</mark> after the #. The page’s JavaScript adds it to the words “Tray for”.</div>
+<svg class="arrow" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 2V25 M4 17L12 25L20 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div class="flowbox">
+<div class="line"><span>3</span>The browser updates one label</div>
+<div class="ticket"><svg viewBox="0 0 82 60" aria-hidden="true"><rect x="2" y="44" width="78" height="9" rx="4" fill="#6891ae"/><path d="M19 18H55V33Q55 44 43 44H31Q19 44 19 33Z" fill="#167968"/><path d="M54 22Q73 20 63 34Q60 37 54 36" fill="none" stroke="#167968" stroke-width="5"/><path d="M31 13Q26 9 31 4M41 13Q36 9 41 4" fill="none" stroke="#608ba7" stroke-width="3" stroke-linecap="round"/></svg><div><small>COLLEGE CANTEEN · 1 TEA</small>Tray for <mark id="toName">Ajith</mark></div></div>
+<p class="hint">Only the name on the label changes. The order stays the same.</p></div>
+<p id="traceStatus" role="status" class="hint">Type a name. Watch the name change in all three places while the tea order stays the same.</p>
+<h2>What just happened?</h2><p><b>Step 1 · Source.</b> The source is where the name came from. Here, it’s the part of the link starting with #.</p><p><b>Step 3 · Sink.</b> The sink is how JavaScript writes the name into the label. That label is part of the DOM, the browser’s working copy of the page.</p><h2>Where could XSS happen?</h2>
+<p>Look at <b>step 3</b>. Anyone can change a shared link. Imagine someone sends Ajith a link containing an instruction in place of the name.</p>
+<div class="outcomes"><div><b>Safe · Show the words</b><p>The label displays the instruction as ordinary text. Nothing runs. That’s how this example works.</p></div><div><b>Unsafe · Follow the instruction</b><p>If the page’s JavaScript makes the browser run the sender’s code while updating the label, that’s <b>DOM-based XSS</b>.</p></div></div>
+<div class="answer"><b>Why “DOM-based”?</b> The mistake happens inside the browser as JavaScript changes the page. In this example, the server can send everyone the same empty tray label. The browser fills it in.</div>
+<details><summary>How is this different from reflected XSS?</summary><p>In the earlier search example, the server received the search word and put it into its reply. Here, the browser keeps the part after <code>#</code> out of the initial request. The page’s JavaScript reads it directly from the address.</p><p>These descriptions can overlap. If a server saves a review and the page’s JavaScript later turns it into running code, the XSS is both stored and DOM-based.</p></details>
+<details><summary>See the two lines of JavaScript</summary><p>On a page opened with <code>#Ajith</code>, this is one way to read and display the name.</p><div class="answer"><code>const name = location.hash.slice(1);</code></div><p><b>Read.</b> <code>location.hash</code> gives us <code>#Ajith</code>. The <code>slice(1)</code> part skips the first character, leaving <code>Ajith</code>.</p><div class="answer"><code>label.textContent = "Tray for " + name;</code></div><p><b>Write.</b> Here <code>label</code> means the tray label on the page. The plus sign joins the words. <code>textContent</code> writes them as plain text.</p></details>`;
+ const buttons=root.querySelectorAll('.names button');
+ const wrap=document.createElement('div');wrap.innerHTML='<label for="trayName">Edit the part after #</label><input id="trayName" maxlength="45" value="Ajith" autocomplete="off" placeholder="Your name">';
+ root.querySelector('.addr').before(wrap);
+ $('trayName').onfocus=()=>$('trayName').select();$('trayName').oninput=()=>follow(null);
+ function follow(btn){
+  buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));
+  if(btn)$('trayName').value=btn.textContent;
+  const value=$('trayName').value.trim();visitor=value||'Ajith';
+  ['fromName','readName','toName'].forEach((id,j)=>{
+   const part=$(id);part.textContent=value||(j===0?'':'—');
+   part.classList.remove('fresh');void part.offsetWidth;
+   part.style.animationDelay=(j*0.38)+'s';part.classList.add('fresh')
+  });
+  $('traceStatus').textContent=!value?'The link has no name yet. Type one above.':'The link ends in #'+value+'. JavaScript reads '+value+' and the label now says “Tray for '+value+'”. The order is still one tea.';
+ }
+ buttons.forEach(btn=>btn.onclick=()=>follow(btn));$('trayName').value=visitor;follow(null)
+}
+function extra(i){
+ const root=$('scene');
+ const pick=(labels,show)=>{const g=keys(labels,show);root.append(g);return g};
+ const card=()=>{const d=make('div','','dark');root.append(d);return d};
+ if(i===20){
+  const top=['Broken Access Control','Security Misconfiguration','Software Supply Chain Failures','Cryptographic Failures','Injection','Insecure Design','Authentication Failures','Software or Data Integrity Failures','Security Logging and Alerting Failures','Mishandling of Exceptional Conditions'];
+  root.append(make('strong','OWASP Top 10 · 2025'));let out;
+  pick(top.map((t,j)=>'A'+String(j+1).padStart(2,'0')+' '+t),k=>{out.textContent=k===4?'Correct. XSS comes under A05: Injection, because user input is treated as code.':'Not this one. Hint: think of input being mixed into instructions.'});
+  out=card();out.textContent='Which one holds XSS?';return
+ }
+ if(i===21){
+  const why=['img is the tag: show an image.','src is an attribute: where to get the image. Here x does not exist.','onerror is an event handler attribute: run this JavaScript if the image fails to load.'];
+  let out;pick(['<img','src="x"','onerror="alert(1)">'],k=>{out.textContent=why[k]});out=card();out.textContent='Tap a part. Together: x fails to load, so onerror fires.';
+  for(const [h,t] of [['Common tags','<script> runs JavaScript. <img>, <svg> and <body> can run it through event attributes. <a> can carry a javascript: link. <iframe> loads another page or inline content.'],['Common attributes','Events: onerror, onload, onclick, onmouseover, onfocus. URLs: href, src, action, formaction. Others: srcdoc (iframe HTML) and style (mainly CSS injection today).']]){const d=make('div','','paper');d.append(make('strong',h),make('div',t));root.append(d)}
+  return
+ }
+ if(i===22){
+  const ex=[
+   ['script','<script>alert(1)<\/script>','Nothing happens here. The browser ignores a script added this way. It can run if the server puts it in the page itself.'],
+   ['img','<img src=x onerror=alert(1)>','We ask for a picture that does not exist. The browser says “it failed” and runs the backup instruction.'],
+   ['svg','<svg onload=alert(1)></svg>','A drawing with a rule: “when you appear, do this”. It runs at once.'],
+   ['link','<a href="javascript:alert(1)">click me</a>','It looks like a normal link, but the address is an instruction. Click it in the preview.'],
+   ['breakout','" onfocus=alert(1) x="','The quote mark ends the box’s text early, so the rest becomes a new rule. Click inside the box.']];
+  let n=1,unsafe=true,code,why,frame;
+  pick(ex.map(e=>e[0]),k=>{n=k;render()});code=card();
+  pick(['Unsafe','Safe'],k=>{unsafe=!k;render()});
+  frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-scripts');frame.title='Sandboxed preview';frame.style.cssText='width:100%;height:170px;background:white;border:0;border-radius:10px;margin:10px 0';root.append(frame);why=card();
+  function render(){
+   const [,payload,text]=ex[n],data=JSON.stringify(payload).replace(/</g,'\\u003c');
+   code.textContent=payload;
+   const sink=!unsafe?'box.textContent=d':n===4?"box.innerHTML='<input value=\"'+d+'\">'":'box.innerHTML=d';
+   frame.srcdoc='<body style="font:16px system-ui;color:#111"><div id="box"></div><p id="hit" style="color:#b00020;font-weight:bold"></p><script>window.alert=v=>{document.getElementById("hit").innerHTML="<span style=\'display:block;border:1px solid #bbb;border-radius:12px;box-shadow:0 8px 24px #0004;padding:12px;color:#111;font-weight:normal\'><b>This page says</b><br>"+Number(v)+"<br><span style=\'display:block;text-align:right;color:#06c\'>OK</span></span>"};const box=document.getElementById("box"),d='+data+';'+sink+';box.onclick=e=>{const a=e.target.closest("a");if(a&&a.protocol==="javascript:"){e.preventDefault();new Function(a.href.slice(11))()}}<\/script>';
+   why.textContent=unsafe?text:'textContent shows the characters as text. No tag or attribute is created, so nothing runs.';
+  }
+  root.querySelectorAll('.keys')[1].firstChild.setAttribute('aria-pressed','true');root.querySelector('.keys').children[1].setAttribute('aria-pressed','true');render();return
+ }
+ const info=[
+  ['Session theft','Like someone copying your canteen ID card. The stranger’s code grabs what proves you are logged in.'],
+  ['Actions as victim','Like someone ordering food on your tab. The code clicks and sends things as you.'],
+  ['Fake login','A fake “please log in again” box appears on the real café page. Ajith types his password into it.'],
+  ['Defacement','Someone repaints the café sign. Visitors see “Closed today” when it is open.'],
+  ['Encode output','Turn special signs like < into harmless look-alikes, so the browser only reads them.'],
+  ['Sanitize HTML','Like checking a bag at the door: keep safe formatting such as bold, throw out anything that runs. Tool: DOMPurify.'],
+  ['Avoid innerHTML','innerHTML means “obey the tags”. textContent means “just show the words”.'],
+  ['CSP + HttpOnly','Backup locks. CSP limits which scripts may run. HttpOnly hides the login cookie from scripts. Still fix the real bug.']];
+ const part=i===8?info.slice(0,4):info.slice(4);let out;
+ root.append(make('strong',i===8?'What can XSS do? Tap one':'Ways to prevent it. Tap one'));
+ pick(part.map(x=>x[0]),k=>{out.textContent=part[k][1]});out=card();out.textContent='Tap one to see how it works.';
+}
+function practice(){
+ const qs=[['Ajith opens the reviews. The harmful input was saved last week. Which name describes the delay?',1,'The site kept the review until a later visit.'],['The unsafe step happens when JavaScript updates a label in the browser. Which name describes where the mistake happened?',2,'JavaScript changed the browser’s working copy of the page.'],['The server immediately repeats the search input in the same response. Which name describes that journey?',0,'The input came straight back in the reply.']];
+ let k=0;
+ function ask(){
+ let [q,correct,why]=qs[k],root=$('quiz');root.replaceChildren();
+ let prompt=document.createElement('p'),row=document.createElement('div'),feedback=document.createElement('div');prompt.textContent=(k+1)+' of 3 · '+q;row.className='options';feedback.setAttribute('role','status');root.append(prompt,row,feedback);
+ ['Reflected','Stored','DOM-based'].forEach((name,j)=>{let btn=document.createElement('button');btn.textContent=name;row.append(btn);btn.onclick=()=>{
+ feedback.className='answer';feedback.textContent=(correct===j?'Correct. ':'Try again. ')+why;
+ if(correct!==j)return;
+ btn.setAttribute('aria-pressed','true');[...row.children].forEach(x=>x.disabled=true);
+ if(k===2){feedback.textContent+=' You’ve matched all three. Continue to the popup lesson.';return}
+ let next=document.createElement('button');next.textContent='Next question →';next.onclick=()=>{k++;ask()};root.append(next)
+ }})
+ }
+ ask()
+}
+const stories=["Ajith is hungry. His phone asks the café computer for the menu, like asking a waiter.", "Ajith asks “Do you have coffee?” That question is the request. The waiter’s answer is the response.", "What Ajith types goes in (input). What the menu shows back comes out (output).", "The café writes a label on a box: “this is a button”. The browser reads the label and draws a button.", "Like a shop assistant with one rule: when Ajith taps Add, put one more cup on the tray.", "The page is like a whiteboard. The browser wipes one number and writes a new one. The rest stays.", "A note says “Stand up”. You can read it out, or you can obey it. XSS is a browser obeying what it should only read.", "Meera should only leave a comment. If the café’s page obeys her comment, she can change what Ajith sees.", "Ajith trusts the café. A stranger’s code on that page is like a stranger wearing a waiter’s uniform.", "Three ways words reach Ajith: echoed straight back, saved for later, or placed by his own browser.", "Like an echo. Ajith shouts “Tea” and the café shouts it back at once. This is reflected.", "Like a notice board. Meera pins a note on Monday and Ajith reads it on Friday. This is stored.", "Like writing your own name tag. The page reads the name from the link and writes it, inside the browser. This is DOM-based.", "Ask two things: was it saved or sent straight back, and who put it on the page?", "The popup is a harmless bell. If it rings, someone’s instruction was obeyed.", "A normal day: Meera writes a review on Monday and Ajith reads it on Friday.", "Same notice board, but now the café page obeys the note instead of showing it.", "The café fixes the page. The same note is now only read, never obeyed.", "Treat every customer message like words on paper: show it, never obey it.", "Now explain it to a friend using the echo, the notice board and the name tag.", "OWASP is like a safety checklist made by volunteers. XSS is in the “Injection” group: words sneaking in as commands.", "A tag is the thing, like a door. An attribute is a detail about it, like “ring a bell if the door gets stuck”.", "There are many doors into a house. Blocking only \u003cscript> locks one door and leaves the others open."];
+function behind(){
+ let box=$('behind');
+ if(!box){box=make('div','');box.id='behind';$('activity').before(box)}
+ const i=pos,v=id=>$(id)?($(id).value??$(id).textContent):'',t=id=>$(id)?$(id).textContent:'';
+ const esc=x=>{const d=document.createElement('div');d.textContent=x;return d.innerHTML};
+ const on=sel=>document.querySelector(sel+' button[aria-pressed=true]')?.textContent||'';
+ let r=null;
+ if(i<=2){const q=v('searchBox').trim(),found=matches(q).map(x=>x[0]).join(', ')||'nothing';
+  r=['You type: '+(q||'(empty, so full menu)'),i<2?'GET /menu'+(q?'?'+new URLSearchParams({q}):''):'menu.filter(item => item.name.includes(input))','Matching items: '+found,t('products')]}
+ else if(i===3)r=['Menu name: '+v('custom'),'button.textContent = "Order " + name',$('rendered')?.outerHTML.replace(/ id="rendered"| disabled=""/g,''),'A button labelled "'+t('rendered')+'"'];
+ else if(i===4||i===5)r=['You click Add, + or −','basket.set(item, count); bag.textContent = count','<span id="bag">'+esc(t('bag'))+'</span>',t('bag')];
+ else if(i===6){const s='I recommend <b>'+v('wordEdit')+'</b>.',rich=on('#toggleView')==='Formatted';r=['Review: '+s,rich?'box.innerHTML = review':'box.textContent = review',$('look')?.innerHTML,t('look')]}
+ else if(i===7){const posted=t('readerView'),bad=on('#compareMode').startsWith('See');
+  r=bad?['Attacker posts: <img src=x onerror="heading.textContent=\'Closed today\'">','reviewBox.innerHTML = review   // unsafe','The browser builds a real <img>. It fails to load, so onerror runs the code.','Heading changes to "Closed today". On a real unsafe page the review area would show only a broken image (the demo above keeps the text).']
+   :['Meera types: '+v('reviewInput'),'reviewBox.textContent = review   // safe',posted?'<div>'+esc(posted)+'</div>':'(not posted yet)',posted?'"'+posted+'" shows as words. Heading stays the same.':'Press Post review']}
+ else if(i===8)r=['Item: '+v('productChoice'),'screenPrice.textContent = price','Only the page in Ajith’s browser changes. No request goes to the server.','Screen '+t('screenPrice')+', server '+t('realPrice')];
+ else if(i===9)r=['Name: '+v('customer'),{'Search → server → immediate reply':'server puts the search word in its reply','Earlier review → saved copy → reader':'server saves it, then sends it to later visitors'}[t('cluePath')]||'label.textContent = "Tray for " + name','Source of the text: '+(t('cluePath')||'choose a line'),'Words only. Nothing runs.'];
+ else if(i===10||i===11){const w=v('yourWords'),h=esc(w);r=[(i===10?'Ajith searches: ':'Meera writes: ')+w,i===10?'server replies: "Results for " + encode(q)':'database.save(review), later: page shows encode(review)','<p>'+h+'</p>',t('seen')]}
+ else if(i===12){const n=v('trayName');r=['Link ends with #'+n,'label.textContent = "Tray for " + location.hash.slice(1)','<mark>'+esc(n)+'</mark>','Tray for '+n+' (unsafe version would use innerHTML)']}
+ else if(i===14){const c=t('instruction');r=['Words: '+v('greeting'),c,'JavaScript calls alert, which asks the browser for a message box','A popup with: '+v('greeting')]}
+ else if(i>=15&&i<=17){const usual=i===15,raw=usual?v('post'):'alert('+JSON.stringify(sampleMessage)+')';
+  r=['Saved on Monday: '+raw,i===16?'simulated unsafe page: runs the saved instruction':'review.textContent = saved',i===16?'The browser treats the saved text as code':'<div>'+esc(raw)+'</div>','Ajith sees: '+t('viewer')]}
+ else if(i===18){const w=v('msg');r=['Review: '+w,'review.textContent = message',$('safe')?.innerHTML,w+' (as plain words)']}
+ else if(i===22){const code=document.querySelector('#scene .dark')?.textContent,safe=on('#scene .keys ~ .keys')==='Safe';
+  r=['Input: '+code,safe?'box.textContent = input':code.startsWith('"')?'box.innerHTML = \'<input value="\' + input + \'">\'':'box.innerHTML = input',safe?esc(code):code.startsWith('"')?'<input value="'+code+'">':code,safe?'The characters, as text':'What the preview above shows']}
+ const paths=['/menu','/menu','/menu','/menu','/tray','/tray','/reviews','/reviews','/receipt','/tray#'+visitor];
+ const q=v('searchBox').trim();
+ $('url').textContent='campuscafe.example'+(i<=1&&q?'/menu?q='+encodeURIComponent(q):paths[i]||(i>=15&&i<=18?'/reviews':'/learn'));
+ const site=$('url').textContent;
+ let bar=$('trailbar');if(!bar){bar=make('div','','urlbar');bar.id='trailbar';bar.append(make('div',''));$('trail').before(bar)}
+ bar.hidden=!(i>=10&&i<=12);bar.firstChild.textContent='🔒 campuscafe.example'+(i===10?'/menu?q='+encodeURIComponent(v('yourWords')):i===11?'/reviews':'/tray#'+v('trayName'));
+ const sc=$('scene');if(sc.childElementCount&&!sc.querySelector('.storetop')&&i!==13&&i<19){const h=make('div','','storetop');h.append(make('b','☕ Campus Café'),make('span','Menu · Reviews · Tray'));sc.prepend(h)}
+ const sig=i+JSON.stringify(r);if(box.dataset.sig===sig)return;box.dataset.sig=sig;
+ box.replaceChildren();
+ box.append(make('b','In simple words'),make('p',stories[i]));if(!r)return;
+ ['1 · What goes in','2 · What the website’s code does','3 · What the browser receives','4 · What Ajith sees'].forEach((h,k)=>{const st=make('div','','stepcard');st.append(make('small',h),make('code',r[k]||'—'));box.append(st)});
+ const play=action('▶ Play it step by step',()=>{const cards=[...box.querySelectorAll('.stepcard')];play.disabled=true;box.classList.add('playing');cards.forEach(c=>c.classList.remove('on'));
+  cards.forEach((c,k)=>setTimeout(()=>{c.classList.add('on');if(k===3)play.disabled=false},k*1400))});
+ play.id='play';box.querySelector('p').after(play);box.classList.remove('playing');
+}
+document.addEventListener('click',e=>{if(!e.target.closest('#studio button,#trail button'))return;const l=make('div','','loading');document.body.append(l);setTimeout(()=>l.remove(),700)},true);
+for(const ev of ['click','input','change','submit','hashchange'])window.addEventListener(ev,()=>{setTimeout(behind,30);setTimeout(behind,1100)});
+$('reload').onclick=()=>$('redo').click();
+window.onhashchange=draw;draw();behind();setTimeout(behind,1100);
+</script></body></html>
+
